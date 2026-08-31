@@ -1,0 +1,31 @@
+# Cmake & build output directories
+build/
+bin/
+out/
+cmake-build-*/
+
+# Root compile_commands symlink & cache
+compile_commands.json
+.cache/
+
+# Compiled objects, libraries & executables
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.dylib
+*.dll
+*.exe
+
+# Debugging symbols & core dumps
+*.dSYM/
+*.pdb
+core
+vgcore.*
+
+# Temporary / editor files
+*.swp
+*.swo
+*~
+.DS_Store
