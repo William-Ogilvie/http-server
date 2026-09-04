@@ -1,26 +1,74 @@
+#include <cerrno>
+#include <cstring> // std::strerror
 #include <iostream>
+#include <netinet/in.h> // IPPROTO_TCP
 #include <sys/socket.h> // socket(), bind(), listen(), setsockopt()
+#include <unistd.h>     // ::close
 
 /*
-  From man 2 socket
-  // Domain arugment is communication domain which is the protcol family for
-  communication, we are going to use IPv4
-  // AF_INET: IPv4 Internet protocols
-  // Socket comes with a type which specifies communication semantics, we are
-  going to use SOCK_STEAM
-  // SOCK_STREAM: two-way, connection based byte stream
-  // Socket also has a protocol argument which i sjust the protcol to use with
-  the socket, generally you can just use 0 which is the default
-  // as most of the time there is only one protocol to actually use. In our case
-  this should be TCP which we will check
+  For man to look up sections its man -f getsockopt, and then you can just do
+  man 2 getsocopt. From man 2 socket: Domain arugment is communication domain
+  which is the protcol family for communication, we are going to use IPv4
+    AF_INET: IPv4 Internet protocols
+
+    Socket comes with a type which specifies communication semantics, we are
+    going to use SOCK_STEAM
+    SOCK_STREAM: two-way, connection based byte stream
+    Socket also has a protocol argument which is the protcol to use with
+    the socket, generally you can just use 0 which is the default
+    as most of the time there is only one protocol to actually use. In our case
+    this should be TCP which we will check.
+
+    return value of -1 indicates error
+
+    from man 7 socket:
+    SO_PROTOCOL: retrieves the socket protocol as an integer, returning a value
+    such as IPPROTO_SCTP
+    SOL_SOCKET seems to be the default socket level unless
+    you have manually set it with setsockopt(2)
+    the arugments for int getsockopt(int sockfd, int level, int optname, void
+  optval[restrict *.optlen], socklen_t *restrict optlen) are as follows: sockfd
+  is just the socket file descriptor, level is the socket level, optname is the
+  protcol you are after void *optval is the memory address buffer where you
+  write the answer socklen_t *optlen is eseentially the buffer size for safety
+  (so if you only have a 4 byte buffer but the actual socket is 8 bytes then you
+  get an error) but it will also override the value here with the true number of
+  bytes placed into the buffer
+
 */
 
 int main() {
-  int server_fd = ::socket(
-      AF_INET, SOCK_STREAM,
-      0); // use server_fd to avoid calling it socket, fd for file descriptor
-  // AF_INET means IPv4 and SOCK_STREAM means we are doing byte-stream socket,
-  // protocol 0 is the default which will be TCP
-  std::cout << "Hello HTTP_SERVER!" << std::endl;
+  int server_fd = ::socket(AF_INET, SOCK_STREAM, 0);
+  // error code test: server_fd = ::socket(999, SOCK_STREAM, 0);
+  if (server_fd == -1) {
+    // std::cerr is output stream for error messages, crucially unlike std::cout
+    // it is unbuffered so don't have to wait for the buffer to flush to see in
+    // terminal errno holds the error code of the most recently failed system
+    // call or standard library function
+    std::cerr << "socket() failed: " << std::strerror(errno) << '\n';
+    return 1;
+  }
+
+  // Check that protocol is TCP
+  int protocol = 0;
+  socklen_t len =
+      sizeof(protocol); // from man socklen_t: describes the length of a socket
+                        // address. integer type of at least 32 bits.
+
+  if (::getsockopt(server_fd, SOL_SOCKET, SO_PROTOCOL, &protocol, &len) == -1) {
+    std::cerr << "getsockopt() failed: " << std::strerror(errno) << '\n';
+    ::close(server_fd);
+    return 1;
+  }
+
+  std::cout << "Assinged protocol number: " << protocol << '\n';
+  std::cout << "IPPROTO_TCP value:        " << IPPROTO_TCP << '\n';
+
+  if (protocol == IPPROTO_TCP) {
+    std::cout << "Socket is using TCP!\n";
+  }
+
+  ::close(server_fd);
+
   return 0;
 }
