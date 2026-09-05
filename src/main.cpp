@@ -75,6 +75,42 @@
   underlying protocol supports retransmission, the request may be ignored so
   that a later reattempt at connection succeeds.
 
+  From man 2 accept:
+
+  The accept() system call is used with connection-based socket types
+  (SOCK_STREAM, SOCK_SEQPACKET). It extracts the first connection request on the
+  queue of pending connections for the listening socket, sockfd, creates a new
+  connected socket, and returns a new file descriptor referring to that socket.
+  The newly created socket is not in the listening state. Teh original socket
+  sockfd is unaffected by this call.
+
+  The argument sockfd is a socket that has been created with socket(2), bound to
+  a local address with bind(2), and is listening for connections after a
+  listen(2).
+
+  The argument addr is a pointer to a sockaddr structure. This structure is
+  filled in with the address of the peer socket, as known to the communications
+  layer. The exact format of the address returned addr is dtermined by the
+  socket's address family. When addrr is NULL, nothing is filled in; in this
+  case, addrlen is not used and should also be NULL.
+
+  The addrlen arguemtn is a value-result argument: the caller must initalize it
+  to contain the size (in bytes) of the structure pointed to by addr; on return
+  it will contain the actual size of the peer address.
+
+  The returned address is truncated if the buffer provided is too small; in this
+  case, addrlen will return a value greater than was supplied to the call.
+
+  If no pending connections are present on the queue, and the socket is not
+  marked as nonblocking, accept() blocks the caller until a connection is
+  present. If the socket is marked nonblocking and no pending connections are
+  present on the queue, accept() fails with the error EAGAIN or EWOULDBLOCK.
+
+  In order to be notified of incoming connections on a socket, you can use
+  select(2), poll(2) or epoll(2). A readable event will be delivered when a new
+  connection is attempted and you may then call accept() to get a socket for
+  that connection. Alternatively you can set the socket to deliver SIGIO when
+  activity occurs on a socket; see socket(7) for details.
 
 */
 
@@ -135,7 +171,24 @@ int main() {
 
   std::cout << "Server is listening on port 8080.\n";
 
-  ::close(server_fd);
+  // we now need to use ::accept(), which will block execution until an incoming
+  // connection arrives
+  sockaddr_in
+      client_addr{}; // when the server recieves a call the kernel will write
+                     // clients IP to client_addr.sin_addr, ephemeral port
+  // number to client_addr.sin_port and number of bytes to client_len in the
+  // same way we did for ::bind()
+  socklen_t client_len = sizeof(client_addr);
+
+  int client_fd = ::accept(
+      server_fd, reinterpret_cast<sockaddr *>(&client_addr), &client_len);
+  if (client_fd == -1) {
+    std::cerr << "accept() failed: " << std::strerror(errno) << '\n';
+    ::close(server_fd);
+    return 1;
+  }
+
+  std::cout << "Accepted a new connection! Client FD: " << client_fd << '\n';
 
   return 0;
 }
