@@ -33,7 +33,7 @@
   write the answer socklen_t *optlen is eseentially the buffer size for safety
   (so if you only have a 4 byte buffer but the actual socket is 8 bytes then you
   get an error) but it will also override the value here with the true number of
-  bytes placed into the buffer
+  bytes placed into the buffer.
 
 */
 
