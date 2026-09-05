@@ -35,6 +35,47 @@
   get an error) but it will also override the value here with the true number of
   bytes placed into the buffer.
 
+
+  From man 2 bind:
+
+  Basically when you just create a socket(2) it doesn't have an address assigned
+  to it which is what we need bind for. The address is specified by addr,
+  addrlen will be the size in bytes of the address structure pointed to by addr.
+  This is called "assigning a name to a socket".
+
+  The actual structure passed for the addr argument depends on the address
+  family, the general structure is:
+
+  struct sockaddr {
+    sa_family_t sa_family;
+    char        sa_data[14];
+  }
+
+  This is to avoid compiler warnings because different families have different
+  structures, this is supposedly because there didn't use to be void* in C which
+  is just a pointer to basically anything (which is what you need) so there is
+  a generic struct defined in advance that can accept whatever is needed, this
+  then means we need to do a reinterpret_cast so that we are technically passing
+  a sockaddr even though it won't be the same structure
+
+  From man htons:
+
+  The htons() funciton converts the unsigned short integer hostshort from byte
+  order to network byte order. (basically from litte endian to big endian
+  because the CPU use litte endian (so least sig byte first) but the internet
+  runs on big endian (so most sig byte first)).
+
+  From man 2 listen:
+
+  listen() marks the socket referred to by sockfd (socket of type SOCK_STREAM or
+  SOCK_SEQPACKET) as a pssive socket, so a socket that can be used to accept
+  incoming connection requests using accept(2). backlog is essentially the max
+  length of the queue of pending connections for sockfd. If the queue is full
+  the client gets an error with an indication of ECONNREFUSED or, if the
+  underlying protocol supports retransmission, the request may be ignored so
+  that a later reattempt at connection succeeds.
+
+
 */
 
 int main() {
@@ -67,6 +108,32 @@ int main() {
   if (protocol == IPPROTO_TCP) {
     std::cout << "Socket is using TCP!\n";
   }
+
+  sockaddr_in address{};        // empty struct
+  address.sin_family = AF_INET; // IPv4
+  address.sin_port =
+      htons(8080); // because we need to convert from litte endian on the
+                   // machine to big endian for the internet
+  address.sin_addr.s_addr =
+      INADDR_ANY; // 0.0.0.0 so listen on every available network interface
+
+  if (::bind(server_fd, reinterpret_cast<sockaddr *>(&address),
+             sizeof(address)) == -1) {
+    std::cerr << "bind() failed: " << std::strerror(errno) << '\n';
+    ::close(server_fd);
+    return 1;
+  }
+
+  // Run listen on socket to allow it to accept incoming connection requests
+  // using accept
+  int backlog_len = 10;
+  if (::listen(server_fd, backlog_len) == -1) {
+    std::cerr << "listen() failed: " << std::strerror(errno) << '\n';
+    ::close(server_fd);
+    return 1;
+  }
+
+  std::cout << "Server is listening on port 8080.\n";
 
   ::close(server_fd);
 
