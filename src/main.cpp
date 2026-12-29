@@ -114,10 +114,12 @@
 
 */
 
-int main() {
+int main()
+{
   int server_fd = ::socket(AF_INET, SOCK_STREAM, 0);
   // error code test: server_fd = ::socket(999, SOCK_STREAM, 0);
-  if (server_fd == -1) {
+  if (server_fd == -1)
+  {
     // std::cerr is output stream for error messages, crucially unlike std::cout
     // it is unbuffered so don't have to wait for the buffer to flush to see in
     // terminal errno holds the error code of the most recently failed system
@@ -132,7 +134,8 @@ int main() {
       sizeof(protocol); // from man socklen_t: describes the length of a socket
                         // address. integer type of at least 32 bits.
 
-  if (::getsockopt(server_fd, SOL_SOCKET, SO_PROTOCOL, &protocol, &len) == -1) {
+  if (::getsockopt(server_fd, SOL_SOCKET, SO_PROTOCOL, &protocol, &len) == -1)
+  {
     std::cerr << "getsockopt() failed: " << std::strerror(errno) << '\n';
     ::close(server_fd);
     return 1;
@@ -141,7 +144,8 @@ int main() {
   std::cout << "Assinged protocol number: " << protocol << '\n';
   std::cout << "IPPROTO_TCP value:        " << IPPROTO_TCP << '\n';
 
-  if (protocol == IPPROTO_TCP) {
+  if (protocol == IPPROTO_TCP)
+  {
     std::cout << "Socket is using TCP!\n";
   }
 
@@ -153,8 +157,10 @@ int main() {
   address.sin_addr.s_addr =
       INADDR_ANY; // 0.0.0.0 so listen on every available network interface
 
-  if (::bind(server_fd, reinterpret_cast<sockaddr *>(&address),
-             sizeof(address)) == -1) {
+  if (::bind(server_fd,
+             reinterpret_cast<sockaddr *>(&address),
+             sizeof(address)) == -1)
+  {
     std::cerr << "bind() failed: " << std::strerror(errno) << '\n';
     ::close(server_fd);
     return 1;
@@ -163,7 +169,8 @@ int main() {
   // Run listen on socket to allow it to accept incoming connection requests
   // using accept
   int backlog_len = 10;
-  if (::listen(server_fd, backlog_len) == -1) {
+  if (::listen(server_fd, backlog_len) == -1)
+  {
     std::cerr << "listen() failed: " << std::strerror(errno) << '\n';
     ::close(server_fd);
     return 1;
@@ -182,7 +189,8 @@ int main() {
 
   int client_fd = ::accept(
       server_fd, reinterpret_cast<sockaddr *>(&client_addr), &client_len);
-  if (client_fd == -1) {
+  if (client_fd == -1)
+  {
     std::cerr << "accept() failed: " << std::strerror(errno) << '\n';
     ::close(server_fd);
     return 1;
