@@ -1,0 +1,24 @@
+{
+  "name": "http_server",
+  "build": {
+    "dockerfile": "Dockerfile"
+  },
+  "mounts": [
+    // Bind mount Neovim config
+    "source=${localEnv:HOME}/.config/nvim,target=/home/vscode/.config/nvim,type=bind",
+    // Plugins volume
+    "source=nvim-data,target=/home/vscode/.local/share/nvim,type=volume",
+    // State volume
+    "source=nvim-state,target=/home/vscode/.local/state/nvim,type=volume",
+    // Temporary cache
+    "source=nvim-cache,target=/home/vscode/.cache/nvim,type=volume"
+  ],
+  "runArgs": [
+    "--userns=keep-id",
+    "--cap-add=SYS_PTRACE", 
+    "--security-opt=label=disable",
+    "--security-opt=seccomp=unconfined"
+  ],
+  "containerUser": "vscode",
+  "remoteUser": "vscode"
+}
