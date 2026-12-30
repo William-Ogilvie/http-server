@@ -19,3 +19,15 @@ To do a full clean rebuild without docker cache use:
 ```bash
 devcontainer up --docker-path podman --remove-existing-container --build-no-cache --workspace-folder .
 ```
+
+Once the container is running start a bash terminal inside the running devcontainer:
+
+```bash
+devcontainer exec --docker-path podman --workspace-folder . bash
+```
+
+From there you can launch Neovim:
+
+```bash
+nvim . 
+```
